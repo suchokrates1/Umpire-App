@@ -63,6 +63,8 @@ android {
         versionName = vQualifier ? "${vMajor}.${vMinor}.${vPatch}-${vQualifier}.${vBuild}" : "${vMajor}.${vMinor}.${vPatch}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Empty: the app talks to production (RetrofitClient.DEFAULT_BASE_URL).
+        buildConfigField "String", "BACKEND_OVERRIDE", '""'
     }
 
     buildTypes {
@@ -73,6 +75,18 @@ android {
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // The release build exactly as Play ships it (R8, same rules), but talking to
+        // test.blindtennis.app and installed beside the Play app under its own id, so a
+        // tablet can be driven end to end over adb without touching production. Debug
+        // skips R8 and would not have caught the dev.43–58 missing response classes.
+        qa {
+            initWith release
+            applicationIdSuffix = ".qa"
+            versionNameSuffix = "-qa"
+            signingConfig = signingConfigs.debug
+            matchingFallbacks = ['release']
+            buildConfigField "String", "BACKEND_OVERRIDE", '"https://test.blindtennis.app/"'
         }
     }
     
