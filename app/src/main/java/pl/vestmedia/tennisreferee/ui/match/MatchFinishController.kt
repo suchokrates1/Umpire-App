@@ -45,8 +45,9 @@ class MatchFinishController(
     }
 
     private fun renderStatistics(state: MatchState) {
-        binding.headerPlayer1Name.text = state.player1.getDisplayName()
-        binding.headerPlayer2Name.text = state.player2.getDisplayName()
+        // in doubles the statistics column belongs to the pair
+        binding.headerPlayer1Name.text = state.getTeam1DisplayName()
+        binding.headerPlayer2Name.text = state.getTeam2DisplayName()
 
         binding.textAcesPlayer1.text = state.player1Stats.aces.toString()
         binding.textAcesPlayer2.text = state.player2Stats.aces.toString()
