@@ -416,6 +416,35 @@ class MatchOutboxFlusherTest {
     }
 
     @Test
+    fun aRowThatCannotBeSentDoesNotHoldUpTheFinishBehindIt() = runBlocking {
+        // dev.43–58: R8 removed the event response class and Retrofit threw
+        // IllegalArgumentException before sending any point event. That is not a missing
+        // network, yet the flush stopped there, so a finish queued offline never left.
+        val store = InMemoryOutboxStore()
+        val state = matchState().apply { matchId = 7 }
+        val event = MatchEventFactory.create(state, "point", batteryLevel = 64, isCharging = true, timestamp = 1790000000000L)
+        val api = TestApiClient().apply {
+            eventFailure = IllegalArgumentException("Unable to create converter for class java.lang.Object")
+            repeat(8) { finishResults += Response.success(apiMatch(id = 7)) }
+        }
+        val flusher = MatchOutboxFlusher(store, api)
+        flusher.enqueue("uuid-1", "EVENT", 7, apiJson.encodeToString(event))
+        flusher.enqueue("uuid-1", "FINISH", 7, apiJson.encodeToString(FinishMatchRequest()))
+
+        val first = flusher.flushPending()
+
+        assertEquals(listOf("event:point", "finish:7"), api.operations)
+        assertEquals(1, first.flushed)
+        assertEquals("EVENT", store.getPending().single().type)
+
+        repeat(8) { flusher.flushPending() }
+
+        assertEquals(MatchOutboxFlusher.MAX_REFUSED_ATTEMPTS, api.operations.count { it == "event:point" })
+        assertFalse(store.hasPending())
+        assertEquals(MatchOutboxFlusher.STATUS_FAILED, store.allEntries().single().status)
+    }
+
+    @Test
     fun aRowWaitingForItsServerIdIsNotCountedAsAnAttempt() = runBlocking {
         val store = InMemoryOutboxStore()
         val flusher = MatchOutboxFlusher(store, TestApiClient())
@@ -597,6 +626,7 @@ private class TestApiClient : MatchApiClient {
     val eventResults = mutableListOf<Response<MatchEventResponseDto>?>()
     val statisticsResults = mutableListOf<Response<Unit>?>()
     val operations = mutableListOf<String>()
+    var eventFailure: Exception? = null
 
     override suspend fun createMatch(match: MatchDto): Response<MatchDto> {
         operations += "create"
@@ -615,6 +645,7 @@ private class TestApiClient : MatchApiClient {
 
     override suspend fun logMatchEvent(event: MatchEventDto): Response<MatchEventResponseDto> {
         operations += "event:${event.eventType}"
+        eventFailure?.let { throw it }
         return eventResults.removeAt(0) ?: throw IOException("network error")
     }
 
