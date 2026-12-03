@@ -61,7 +61,12 @@
 -keepclassmembers class pl.vestmedia.tennisreferee.data.model.** { *; }
 
 # API DTOs are kotlinx.serialization (@SerialName). The library rules keep the
-# generated serializers.
+# generated serializers, but only of classes R8 keeps. A response class nothing ever
+# reads (the heartbeat's, a match event's, a command ack's) was removed outright, the
+# suspend method's Response<T> then said Response<Object>, and Retrofit refused the
+# call before sending it: from 1.0.0-dev.43 to dev.58 no heartbeat, point event or
+# director ack left a release build. Keep the whole package.
+-keep class pl.vestmedia.tennisreferee.data.api.dto.** { *; }
 #
 # The match model is written to the tablet's own disk: the active match kept for a
 # restart (ActiveMatchStore) and the set history stored in Room. Since 1.0.0-dev.52

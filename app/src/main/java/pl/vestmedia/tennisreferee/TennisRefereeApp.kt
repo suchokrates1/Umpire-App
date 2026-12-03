@@ -39,7 +39,8 @@ open class TennisRefereeApp : Application() {
     
     override fun onCreate() {
         super.onCreate()
-        val debugBackend = if (BuildConfig.DEBUG) "https://test.blindtennis.app/" else null
+        val debugBackend = if (BuildConfig.DEBUG) "https://test.blindtennis.app/"
+            else BuildConfig.BACKEND_OVERRIDE.ifBlank { null }
         container = AppContainer(this, debugBackend)
         // Apply saved theme on app start
         themeManager.applyCurrentTheme()

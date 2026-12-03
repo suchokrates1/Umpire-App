@@ -15,8 +15,9 @@ class MatchFinishController(
     fun render(state: MatchState) {
         val winner = state.finishWinnerName?.takeIf { it.isNotBlank() }
             ?: when {
-                state.player1Sets > state.player2Sets -> state.player1.getDisplayName()
-                state.player2Sets > state.player1Sets -> state.player2.getDisplayName()
+                // the pair, not one of them ("Wygrał Zielińska" after a doubles match, 2026-12-03)
+                state.player1Sets > state.player2Sets -> state.getTeam1DisplayName()
+                state.player2Sets > state.player1Sets -> state.getTeam2DisplayName()
                 else -> null
             }
 
@@ -31,6 +32,8 @@ class MatchFinishController(
     }
 
     private fun winnerLabel(state: MatchState, winner: String): Int {
+        // "Wygrał" fits one man; a pair gets the neutral "Zwycięzca:", as in the PWA
+        if (state.isDoubles) return R.string.winner_format
         val players = listOfNotNull(state.player1, state.player2, state.player3, state.player4)
         val matched = players.filter {
             it.getDisplayName() == winner || it.getFullName() == winner || it.name == winner
@@ -42,8 +45,9 @@ class MatchFinishController(
     }
 
     private fun renderStatistics(state: MatchState) {
-        binding.headerPlayer1Name.text = state.player1.getDisplayName()
-        binding.headerPlayer2Name.text = state.player2.getDisplayName()
+        // in doubles the statistics column belongs to the pair
+        binding.headerPlayer1Name.text = state.getTeam1DisplayName()
+        binding.headerPlayer2Name.text = state.getTeam2DisplayName()
 
         binding.textAcesPlayer1.text = state.player1Stats.aces.toString()
         binding.textAcesPlayer2.text = state.player2Stats.aces.toString()

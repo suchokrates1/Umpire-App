@@ -13,6 +13,7 @@ import pl.vestmedia.tennisreferee.data.api.dto.apiJson
 import pl.vestmedia.tennisreferee.data.database.OutboxMutationEntity
 import pl.vestmedia.tennisreferee.domain.match.model.FinishMatchRequest
 import retrofit2.Response
+import java.io.IOException
 
 data class FlushResult(
     val flushed: Int,
@@ -123,7 +124,7 @@ class MatchOutboxFlusher(
                     outboxStore.update(mutation.copy(status = "PENDING", lastError = "cancelled"))
                 }
                 throw e
-            } catch (e: Exception) {
+            } catch (e: IOException) {
                 outboxStore.update(mutation.copy(
                     status = "PENDING",
                     attempts = mutation.attempts + 1,
@@ -133,6 +134,18 @@ class MatchOutboxFlusher(
                 // for the same timeout. They go out with the next flush.
                 failed += sorted.size - sorted.indexOf(original)
                 break
+            } catch (e: Exception) {
+                // Not the network: this row cannot even be sent (a payload that no longer
+                // decodes, a request the client refuses to build). It would fail the same way
+                // every time, so it must not hold up the rows behind it, and it stops after a
+                // few tries like a request the server refuses.
+                val attempts = mutation.attempts + 1
+                outboxStore.update(mutation.copy(
+                    status = if (attempts >= MAX_REFUSED_ATTEMPTS) STATUS_FAILED else "PENDING",
+                    attempts = attempts,
+                    lastError = e.message ?: e.javaClass.simpleName
+                ))
+                failed++
             }
         }
 

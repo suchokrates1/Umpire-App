@@ -32,6 +32,40 @@ class ProguardReleaseKeepRulesTest {
     }
 
     @Test
+    fun releaseRulesKeepEveryApiDto() {
+        // Without it R8 drops a response class nothing reads, and Retrofit refuses the
+        // suspend call (Response<Object>) before sending it: heartbeat, point events and
+        // director acks never left dev.43–dev.58.
+        val keep = readProguardRules().lineSequence()
+            .map { it.trim() }
+            .firstOrNull { !it.startsWith("#") && it.contains("pl.vestmedia.tennisreferee.data.api.dto.**") }
+            ?: ""
+        assertTrue(
+            "proguard-rules.pro must keep the whole data.api.dto package",
+            keep.startsWith("-keep class") && !keep.contains("allowshrinking"),
+        )
+    }
+
+    @Test
+    fun releaseMappingStillHasEveryClassTheApiAnswersWith() {
+        val mapping = findReleaseMapping() ?: return
+        val text = mapping.readText()
+        val service = locate("src/main/java/pl/vestmedia/tennisreferee/data/api/TennisApiService.kt")
+            ?: throw AssertionError("TennisApiService.kt not found")
+        val answered = Regex("""Response<(?:List<)?(\w+)>""").findAll(service.readText())
+            .map { it.groupValues[1] }
+            .filter { it != "Unit" }
+            .toSet()
+        assertTrue("no response types found in TennisApiService", answered.isNotEmpty())
+        for (name in answered) {
+            assertTrue(
+                "R8 removed $name: Retrofit would see Response<Object> and refuse the call",
+                text.contains("\npl.vestmedia.tennisreferee.data.api.dto.$name ->"),
+            )
+        }
+    }
+
+    @Test
     fun releaseMappingKeepsTheFieldNamesGsonWritesToStorage() {
         val mapping = findReleaseMapping() ?: return
         val text = mapping.readText()
