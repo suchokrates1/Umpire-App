@@ -125,6 +125,25 @@ class MatchApiPayloadFactoryTest {
     }
 
     @Test
+    fun doublesStatisticsNameThePairsAndTheWinningPair() {
+        // 2026-12-03 live test, match 519: the winner was "Anna Zielińska", half of the pair
+        val state = doublesState().apply {
+            matchId = 12
+            isMatchFinished = true
+            player2Sets = 2
+        }
+
+        val payload = MatchApiPayloadFactory.toStatisticsRequest(state)
+
+        assertEquals("Team A", payload?.player1Name)
+        assertEquals("Team B", payload?.player2Name)
+        assertEquals("Team B", payload?.winner)
+        state.finishReason = MatchFinishReason.RETIREMENT
+        state.finishWinnerName = "Team A"
+        assertEquals("Team A", MatchApiPayloadFactory.toStatisticsRequest(state)?.winner)
+    }
+
+    @Test
     fun skipsStatisticsPayloadBeforeMatchIsFinished() {
         assertNull(MatchApiPayloadFactory.toStatisticsRequest(singlesState().apply { matchId = 12 }))
     }

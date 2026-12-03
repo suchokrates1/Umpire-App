@@ -98,13 +98,16 @@ object MatchApiPayloadFactory {
         if (!state.isMatchFinished) return null
         if (state.finishReason == MatchFinishReason.TEST) return null
 
+        // In doubles the side is the pair, as on the match row; one player's name named half of it.
+        val side1 = if (state.isDoubles) state.getTeam1FullName() else state.player1.getFullName()
+        val side2 = if (state.isDoubles) state.getTeam2FullName() else state.player2.getFullName()
         // The winner the umpire named (walkover, retirement) comes first; a walkover has no sets.
         val named = state.finishWinnerName?.trim().orEmpty()
         val winner = when {
-            named.isNotEmpty() && named == state.getTeam1FullName() -> state.player1.getFullName()
-            named.isNotEmpty() && named == state.getTeam2FullName() -> state.player2.getFullName()
-            state.player1Sets > state.player2Sets -> state.player1.getFullName()
-            state.player2Sets > state.player1Sets -> state.player2.getFullName()
+            named.isNotEmpty() && named == state.getTeam1FullName() -> side1
+            named.isNotEmpty() && named == state.getTeam2FullName() -> side2
+            state.player1Sets > state.player2Sets -> side1
+            state.player2Sets > state.player1Sets -> side2
             else -> null
         }
 
@@ -112,8 +115,8 @@ object MatchApiPayloadFactory {
         // the flusher rewrites from serverMatchId once CREATE succeeds.
         return MatchStatisticsRequestDto(
             matchId = state.matchId ?: 0,
-            player1Name = state.player1.getFullName(),
-            player2Name = state.player2.getFullName(),
+            player1Name = side1,
+            player2Name = side2,
             player1Stats = PlayerStatsDto(
                 aces = state.player1Stats.aces,
                 doubleFaults = state.player1Stats.doubleFaults,
