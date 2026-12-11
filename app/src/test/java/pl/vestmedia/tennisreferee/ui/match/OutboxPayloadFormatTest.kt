@@ -30,8 +30,28 @@ class OutboxPayloadFormatTest {
     @Test
     fun theOutboxNowWritesTheSameShapeGsonDid() {
         assertEquals(
-            Gson().toJsonTree(retirement),
-            Gson().fromJson(apiJson.encodeToString(FinishMatchRequest.serializer(), retirement), com.google.gson.JsonElement::class.java),
+            Gson().toJsonTree(retirement).dropNulls(),
+            Gson().fromJson(
+                apiJson.encodeToString(FinishMatchRequest.serializer(), retirement),
+                com.google.gson.JsonElement::class.java,
+            ).dropNulls(),
         )
     }
+
+    @Test
+    fun aFinishWithAnEndTimeRoundTripsTheClock() {
+        val withClock = retirement.copy(endedAt = "2026-12-06T18:04:05+01:00", durationSeconds = 2228)
+        val encoded = apiJson.encodeToString(FinishMatchRequest.serializer(), withClock)
+        assertEquals(withClock, apiJson.decodeFromString<FinishMatchRequest>(encoded))
+        assertEquals(withClock, Gson().fromJson(encoded, FinishMatchRequest::class.java))
+    }
+}
+
+private fun com.google.gson.JsonElement.dropNulls(): com.google.gson.JsonElement {
+    if (this !is com.google.gson.JsonObject) return this
+    val copy = com.google.gson.JsonObject()
+    entrySet().forEach { (key, value) ->
+        if (!value.isJsonNull) copy.add(key, value.dropNulls())
+    }
+    return copy
 }

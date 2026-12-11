@@ -234,7 +234,13 @@ data class FinishMatchRequestDto(
     val injuredPlayerName: String? = null,
 
     @SerialName("result_note")
-    val resultNote: String? = null
+    val resultNote: String? = null,
+
+    @SerialName("ended_at")
+    val endedAt: String? = null,
+
+    @SerialName("duration_seconds")
+    val durationSeconds: Int? = null
 )
 
 @Serializable
@@ -533,6 +539,8 @@ fun FinishMatchRequest.toDto(): FinishMatchRequestDto {
         finishReason = finishReason.toDto(),
         winnerName = winnerName,
         injuredPlayerName = injuredPlayerName,
-        resultNote = resultNote
+        resultNote = resultNote,
+        endedAt = endedAt,
+        durationSeconds = durationSeconds
     )
 }
