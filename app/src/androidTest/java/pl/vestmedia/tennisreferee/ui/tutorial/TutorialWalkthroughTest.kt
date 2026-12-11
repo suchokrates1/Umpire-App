@@ -125,6 +125,10 @@ class TutorialWalkthroughTest {
         }
         onView(withText(containsString("Costa"))).inRoot(isDialog()).perform(click())
         see(R.string.tutorial_complete_title)
+        // The tutorial lands on a finished test match. Finish match is not offered there.
+        onView(withText(R.string.match_finished_test)).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withId(R.id.textWinner)).check(matches(not(isDisplayed())))
+        onView(withId(R.id.buttonBack)).check(matches(not(isDisplayed())))
         onView(allOf(withText(R.string.tutorial_exit), isDisplayed())).perform(click())
         UmpireRobot.waitForView(R.id.cardTutorial)
         assertTrue("tutorial must not write matches: $matchWrites", matchWrites.isEmpty())
