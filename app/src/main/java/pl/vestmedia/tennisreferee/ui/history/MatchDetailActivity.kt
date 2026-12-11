@@ -64,7 +64,7 @@ class MatchDetailActivity : AppCompatActivity() {
             match.umpireName?.takeIf { it.isNotBlank() }?.let {
                 appendLine(getString(R.string.match_details_umpire, it))
             }
-            match.getWinnerName()?.let {
+            match.displayWinnerName()?.let {
                 appendLine(getString(R.string.winner_format, it))
             }
 

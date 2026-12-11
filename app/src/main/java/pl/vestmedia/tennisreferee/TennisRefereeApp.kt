@@ -9,6 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import pl.vestmedia.tennisreferee.data.database.RoomMatchOutboxStore
+import pl.vestmedia.tennisreferee.data.sync.MatchReconciler
+import pl.vestmedia.tennisreferee.data.sync.RetrofitMatchReconcileApi
+import pl.vestmedia.tennisreferee.data.sync.RoomFinalMatchSyncStore
 import pl.vestmedia.tennisreferee.ui.match.MatchOutboxFlusher
 import pl.vestmedia.tennisreferee.ui.match.RetrofitMatchApiClient
 import pl.vestmedia.tennisreferee.BuildConfig
@@ -34,6 +37,13 @@ open class TennisRefereeApp : Application() {
 
     val database by lazy { TennisDatabase.getDatabase(this) }
     val matchHistoryRepository by lazy { MatchHistoryRepository(database.matchDao()) }
+    val matchReconciler by lazy {
+        MatchReconciler(
+            store = RoomFinalMatchSyncStore(matchHistoryRepository),
+            api = RetrofitMatchReconcileApi(container.apiService),
+            isOnline = { hasNetwork() },
+        )
+    }
     val themeManager by lazy { ThemeManager(this) }
     val healthCheckManager by lazy { HealthCheckManager(this) }
     
@@ -51,6 +61,7 @@ open class TennisRefereeApp : Application() {
         }
         if (shouldSendOutboxWhenOnline()) {
             sendOutboxWhenOnline()
+            flushOutboxInBackground()
         }
     }
 
@@ -95,6 +106,7 @@ open class TennisRefereeApp : Application() {
             val result = MatchOutboxFlusher(
                 outboxStore = RoomMatchOutboxStore(database.outboxMutationDao()),
                 apiClient = RetrofitMatchApiClient(container.apiService),
+                afterSuccessfulFlush = { matchReconciler.reconcilePending() },
             ).flushPending()
             if (result.flushed > 0 || result.failed > 0) {
                 AppLogger.info("Outbox after network return: sent=${result.flushed} waiting=${result.failed}")
@@ -104,5 +116,10 @@ open class TennisRefereeApp : Application() {
         } catch (e: Exception) {
             AppLogger.error("OutboxNetworkFlush", e)
         }
+    }
+
+    private fun hasNetwork(): Boolean {
+        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        return connectivity?.activeNetwork != null
     }
 }

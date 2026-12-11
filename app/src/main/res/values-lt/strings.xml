@@ -180,6 +180,10 @@
     <string name="no_matches_saved">Nėra išsaugotų mačų</string>
     <string name="match_score_format">%1$d : %2$d</string>
     <string name="winner_format">Nugalėtojas: %1$s</string>
+    <string name="sync_state_pending">Neišsiųsta</string>
+    <string name="sync_state_conflict">Konfliktas</string>
+    <string name="sync_state_rejected">Atmesta</string>
+    <string name="pending_sync_notice">Neišsiųsti mačai: %1$d</string>
     <string name="delete_match">Pašalinti mačą</string>
     <string name="delete_all_matches">Pašalinti visus</string>
     <string name="confirm_delete_match">Pašalinti šį mačą?</string>

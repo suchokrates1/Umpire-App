@@ -1,8 +1,12 @@
 package pl.vestmedia.tennisreferee.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import pl.vestmedia.tennisreferee.data.api.MatchApiPayloadFactory
+import pl.vestmedia.tennisreferee.data.api.dto.MatchConfigDto
+import pl.vestmedia.tennisreferee.data.api.dto.apiJson
 import pl.vestmedia.tennisreferee.data.database.MatchDao
 import pl.vestmedia.tennisreferee.data.database.MatchEntity
+import pl.vestmedia.tennisreferee.data.database.MatchSyncState
 import pl.vestmedia.tennisreferee.domain.match.model.MatchState
 
 /**
@@ -11,6 +15,8 @@ import pl.vestmedia.tennisreferee.domain.match.model.MatchState
 class MatchHistoryRepository(private val matchDao: MatchDao) {
     
     val allMatches: Flow<List<MatchEntity>> = matchDao.getAllMatches()
+
+    val pendingCount: Flow<Int> = matchDao.observePendingCount()
     
     suspend fun getMatchById(matchId: Long): MatchEntity? {
         return matchDao.getMatchById(matchId)
@@ -32,6 +38,17 @@ class MatchHistoryRepository(private val matchDao: MatchDao) {
     suspend fun deleteAllMatches() {
         matchDao.deleteAllMatches()
     }
+
+    suspend fun pendingFinalSync(notBeforeMs: Long): List<MatchEntity> =
+        matchDao.getPendingFinalSync(notBeforeMs)
+
+    suspend fun markReconciled(clientMatchUuid: String, syncState: MatchSyncState, serverMatchId: Int?) {
+        if (serverMatchId != null) {
+            matchDao.updateSyncState(clientMatchUuid, syncState.name, serverMatchId)
+        } else {
+            matchDao.updateSyncStateOnly(clientMatchUuid, syncState.name)
+        }
+    }
 }
 
 /**
@@ -42,7 +59,7 @@ internal fun MatchState.toEntity(): MatchEntity {
         courtId = courtNumber(courtId),
         courtName = courtName,
         matchStartTime = matchStartTime,
-        matchEndTime = System.currentTimeMillis(),
+        matchEndTime = matchEndTime ?: System.currentTimeMillis(),
         matchDuration = matchDuration,
         player1 = player1,
         player2 = player2,
@@ -73,7 +90,22 @@ internal fun MatchState.toEntity(): MatchEntity {
         player2SecondServesIn = player2Stats.secondServesIn,
         player2SecondServesTotal = player2Stats.secondServesTotal,
         isCompleted = true,
-        winnerId = winnerId()
+        winnerId = winnerId(),
+        clientMatchUuid = clientMatchUuid,
+        serverMatchId = matchId,
+        syncState = MatchSyncState.PENDING,
+        finishReason = finishReason.name,
+        winnerName = winnerFullName(),
+        scheduleId = scheduleId,
+        courtCode = courtId,
+        matchConfigJson = apiJson.encodeToString(
+            MatchConfigDto.serializer(),
+            MatchApiPayloadFactory.matchConfigDto(this)
+        ),
+        injuredPlayerName = injuredPlayerName,
+        resultNote = resultNote,
+        player1FullName = getTeam1FullName(),
+        player2FullName = getTeam2FullName()
     )
 }
 
@@ -88,6 +120,16 @@ internal fun courtNumber(courtId: String): Int =
  * disqualification; the sets decide only when nobody was named. Counting sets alone
  * gave the match to the player who retired while leading.
  */
+private fun MatchState.winnerFullName(): String? {
+    val named = finishWinnerName?.trim().orEmpty()
+    if (named.isNotEmpty()) return named
+    return when {
+        player1Sets > player2Sets -> getTeam1FullName()
+        player2Sets > player1Sets -> getTeam2FullName()
+        else -> null
+    }
+}
+
 private fun MatchState.winnerId(): Int? {
     val named = finishWinnerName?.trim().orEmpty()
     if (named.isNotEmpty()) {

@@ -180,6 +180,10 @@
     <string name="no_matches_saved">Brak zapisanych meczów</string>
     <string name="match_score_format">%1$d : %2$d</string>
     <string name="winner_format">Zwycięzca: %1$s</string>
+    <string name="sync_state_pending">Niewysłany</string>
+    <string name="sync_state_conflict">Konflikt</string>
+    <string name="sync_state_rejected">Odrzucony</string>
+    <string name="pending_sync_notice">Niewysłane mecze: %1$d</string>
     <string name="delete_match">Usuń mecz</string>
     <string name="delete_all_matches">Usuń wszystkie</string>
     <string name="confirm_delete_match">Usunąć ten mecz?</string>

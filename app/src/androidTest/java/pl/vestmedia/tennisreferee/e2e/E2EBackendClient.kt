@@ -340,6 +340,20 @@ class E2EBackendClient(
             .save(authorizeCourt(courtId, pin))
     }
 
+    /**
+     * True when this server has no final-state reconcile route yet.
+     * A missing route is 404; a present route answers 401 without a court session.
+     */
+    fun reconcileEndpointMissing(): Boolean {
+        val request = Request.Builder()
+            .url("$baseUrl/api/umpire/matches/reconcile")
+            .post("""{"matches":[]}""".toRequestBody(jsonMediaType))
+            .build()
+        client.newCall(request).execute().use { response ->
+            return response.code == 404
+        }
+    }
+
     fun close() {
         client.dispatcher.executorService.shutdown()
         client.connectionPool.evictAll()

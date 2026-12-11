@@ -173,6 +173,10 @@
     <string name="no_matches_saved">No matches saved yet</string>
     <string name="match_score_format">%1$d : %2$d</string>
     <string name="winner_format">Winner: %1$s</string>
+    <string name="sync_state_pending">Unsent</string>
+    <string name="sync_state_conflict">Conflict</string>
+    <string name="sync_state_rejected">Rejected</string>
+    <string name="pending_sync_notice">Unsent matches: %1$d</string>
     <string name="delete_match">Delete match</string>
     <string name="delete_all_matches">Delete All</string>
     <string name="confirm_delete_match">Delete this match?</string>
