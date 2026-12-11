@@ -5,13 +5,21 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pl.vestmedia.tennisreferee.data.api.MatchApiPayloadFactory
+import pl.vestmedia.tennisreferee.data.api.dto.FinishMatchRequestDto
+import pl.vestmedia.tennisreferee.data.api.dto.MatchDto
 import pl.vestmedia.tennisreferee.data.api.dto.ReconcileMatchItemDto
 import pl.vestmedia.tennisreferee.data.api.dto.ReconcileMatchesRequestDto
 import pl.vestmedia.tennisreferee.data.api.dto.ReconcileMatchesResponseDto
 import pl.vestmedia.tennisreferee.data.api.dto.ReconcileResultDto
 import pl.vestmedia.tennisreferee.data.api.dto.apiJson
+import pl.vestmedia.tennisreferee.data.api.dto.toDto
+import pl.vestmedia.tennisreferee.domain.match.model.MatchFinishReason
+import pl.vestmedia.tennisreferee.domain.match.model.MatchState
 import pl.vestmedia.tennisreferee.data.database.MatchEntity
 import pl.vestmedia.tennisreferee.data.database.MatchSyncState
 import pl.vestmedia.tennisreferee.data.model.Player
@@ -150,11 +158,58 @@ class MatchReconcilerTest {
             ReconcileMatchesRequestDto.serializer(),
             ReconcileMatchesRequestDto(api.batches.single()),
         )
+        assertTrue(body.contains("\"started_at\""))
         assertTrue(body.contains("\"ended_at\""))
         assertTrue(body.contains("\"duration_seconds\":2228"))
         assertTrue(body.contains("\"client_match_uuid\""))
         assertTrue(body.contains("\"court_id\":\"t33-4\""))
         assertEquals(false, body.contains("endedAt"))
+    }
+
+    @Test
+    fun walkoverBeforePlayDoesNotSendEpochStart() {
+        val walkover = row("walkover", 9, end = now).copy(
+            matchStartTime = 0L,
+            matchDuration = 0L,
+            finishReason = MatchFinishReason.WALKOVER.name,
+            player1Sets = 0,
+            player2Sets = 0,
+            setsHistory = emptyList(),
+            winnerName = "Ada Example",
+        )
+        val reconcileJson = apiJson.encodeToString(
+            ReconcileMatchItemDto.serializer(),
+            walkover.toReconcileItem(),
+        )
+        assertOmitsUnstartedClock(reconcileJson)
+
+        val state = MatchState(
+            player1 = walkover.player1,
+            player2 = walkover.player2,
+            courtId = "t33-4",
+            courtName = "Court 4",
+            clientMatchUuid = "walkover",
+        ).apply {
+            isMatchFinished = true
+            finishReason = MatchFinishReason.WALKOVER
+            finishWinnerName = "Ada Example"
+            matchEndTime = now
+            matchStartTime = 0L
+            matchDuration = 0L
+        }
+        val matchJson = apiJson.encodeToString(MatchDto.serializer(), MatchApiPayloadFactory.toMatch(state))
+        val finishJson = apiJson.encodeToString(
+            FinishMatchRequestDto.serializer(),
+            MatchApiPayloadFactory.toFinishRequest(state).toDto(),
+        )
+        assertOmitsUnstartedClock(matchJson)
+        assertOmitsUnstartedClock(finishJson)
+        assertNull(MatchApiPayloadFactory.toMatch(state).matchStartTimeMs)
+    }
+
+    private fun assertOmitsUnstartedClock(body: String) {
+        assertFalse(body, body.contains("\"started_at\""))
+        assertFalse(body, body.contains("1970"))
     }
 
     private fun row(

@@ -141,7 +141,7 @@ fun MatchEntity.toReconcileItem(): ReconcileMatchItemDto {
         player1FullName = side1,
         player2FullName = side2,
         matchConfig = config,
-        startedAt = MatchTimestamps.isoOffset(matchStartTime),
+        startedAt = matchStartTime.takeIf { it > 0L }?.let { MatchTimestamps.isoOffset(it) },
         endedAt = matchEndTime?.let { MatchTimestamps.isoOffset(it) },
         durationSeconds = (matchDuration.coerceAtLeast(0L) / 1000L)
             .coerceAtMost(Int.MAX_VALUE.toLong())
