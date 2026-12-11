@@ -4,6 +4,7 @@ import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import androidx.core.view.isVisible
+import pl.vestmedia.tennisreferee.R
 import pl.vestmedia.tennisreferee.databinding.ActivityMatchBinding
 import pl.vestmedia.tennisreferee.domain.match.model.MatchState
 
@@ -19,6 +20,12 @@ class MatchViewSwitcher(
     fun show(view: MatchView) {
         onViewShown(view)
         hideAllScoringViews()
+        // "Zakończ mecz" finishes a match that is still being played. On the finished
+        // screen it is not an action. A later view (a new match in this activity) shows it.
+        binding.buttonBack.visibility = if (view == MatchView.MATCH_FINISHED) View.GONE else View.VISIBLE
+        if (view != MatchView.MATCH_FINISHED) {
+            binding.layoutScoreboard.root.accessibilityTraversalAfter = View.NO_ID
+        }
 
         binding.layoutScoreboard.root.visibility = if (view == MatchView.SERVER_SELECTION) {
             View.GONE
@@ -45,6 +52,16 @@ class MatchViewSwitcher(
                 MatchView.MATCH_FINISHED -> {
                     animateViewTransition(binding.layoutMatchFinished.root, View.VISIBLE)
                     renderMatchFinished(state)
+                    // Title and the how-it-ended line come before the scoreboard in TalkBack order.
+                    val note = binding.root.findViewById<View>(R.id.textMatchFinishedNote)
+                    val afterHeading = if (note.isVisible) {
+                        R.id.textMatchFinishedNote
+                    } else {
+                        R.id.textMatchFinishedReason
+                    }
+                    binding.root.findViewById<View>(R.id.textMatchFinishedTitle)
+                        .accessibilityTraversalBefore = R.id.layoutScoreboard
+                    binding.layoutScoreboard.root.accessibilityTraversalAfter = afterHeading
                 }
             }
         }

@@ -3,6 +3,7 @@ package pl.vestmedia.tennisreferee.ui.match
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -370,6 +371,16 @@ class MatchActivity : AppCompatActivity() {
         
     }
     
+    override fun onResume() {
+        super.onResume()
+        // Restored view state can put "Zakończ mecz" back after a rotation. The current
+        // screen decides: hidden on the finished view, visible for a match still in play.
+        if (::matchViewSwitcher.isInitialized) {
+            val finished = viewModel.currentView.value == MatchView.MATCH_FINISHED
+            binding.buttonBack.visibility = if (finished) View.GONE else View.VISIBLE
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         matchTimerRenderer.clear()
