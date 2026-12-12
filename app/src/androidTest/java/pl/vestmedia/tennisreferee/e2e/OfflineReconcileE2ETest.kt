@@ -79,7 +79,7 @@ class OfflineReconcileE2ETest {
         val matchScenario = scenario(
             name = "offline_reconcile",
             playerIndexes = listOf(0, 1),
-            config = MatchConfig.tiebreakOnly(points = 7).copy(statsMode = StatsMode.BASIC),
+            config = MatchConfig.tiebreakOnly(points = 7).copy(statsMode = StatsMode.ADVANCED),
             startInSuperTiebreak = true,
             steps = listOf(Tiebreak(points = List(7) { true })),
             expectedSets = 1 to 0,
