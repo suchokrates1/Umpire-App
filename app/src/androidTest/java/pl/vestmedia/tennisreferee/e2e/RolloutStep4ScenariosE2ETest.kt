@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -22,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.anyOf
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.json.JSONObject
 import org.junit.After
 import org.junit.AfterClass
@@ -217,8 +219,12 @@ class RolloutStep4ScenariosE2ETest {
             onView(withText(R.string.finish_reason_walkover)).inRoot(isDialog()).perform(click())
             onView(withText(containsString(fixture.players[1].lastName))).inRoot(isDialog()).perform(click())
 
+            val walkoverLine = app.getString(R.string.match_finished_walkover, state1.getTeam2FullName())
             waitUntil("Walkover finished screen shown", 10_000) {
                 onView(withId(R.id.buttonNextMatchSameSetup)).check(matches(isDisplayed()))
+                onView(withText(walkoverLine)).perform(scrollTo()).check(matches(isDisplayed()))
+                // Finish match is how a live match is ended. It is not on the finished screen.
+                onView(withId(R.id.buttonBack)).check(matches(not(isDisplayed())))
                 true
             }
         }

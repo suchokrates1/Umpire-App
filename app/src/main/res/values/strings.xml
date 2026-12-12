@@ -138,6 +138,11 @@
     <string name="continue_btn">Continue</string>
     <string name="dont_change_sides">Don\'t change sides</string>
     <string name="match_finished_title">Match Finished!</string>
+    <string name="match_finished_normal">Match finished. %1$s wins.</string>
+    <string name="match_finished_normal_no_winner">Match finished.</string>
+    <string name="match_finished_retirement">Retirement: %1$s. %2$s wins.</string>
+    <string name="match_finished_walkover">Walkover. %1$s wins.</string>
+    <string name="match_finished_test">Test match ended. The result will not be saved.</string>
     <string name="statistics">Statistics</string>
     <string name="aces">Aces</string>
     <string name="double_faults">Double Faults</string>

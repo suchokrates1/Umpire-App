@@ -121,6 +121,11 @@
     <string name="continue_btn">Weiter</string>
     <string name="dont_change_sides">Seiten nicht wechseln</string>
     <string name="match_finished_title">Match beendet!</string>
+    <string name="match_finished_normal">Match beendet. %1$s gewinnt.</string>
+    <string name="match_finished_normal_no_winner">Match beendet.</string>
+    <string name="match_finished_retirement">Aufgabe: %1$s. %2$s gewinnt.</string>
+    <string name="match_finished_walkover">Walkover. %1$s gewinnt.</string>
+    <string name="match_finished_test">Testspiel beendet. Das Ergebnis wird nicht gespeichert.</string>
     <string name="statistics">Statistiken</string>
     <string name="aces">Asse</string>
     <string name="double_faults">Doppelfehler</string>
