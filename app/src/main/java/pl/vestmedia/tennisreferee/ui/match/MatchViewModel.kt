@@ -97,7 +97,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
     )
     private val outboxFlusher = MatchOutboxFlusher(
         outboxStore = outboxStore,
-        apiClient = outboxApiClient
+        apiClient = outboxApiClient,
+        afterSuccessfulFlush = {
+            getApplication<TennisRefereeApp>().matchReconciler.reconcilePending()
+        }
     )
 
     private val matchSyncCoordinator = MatchSyncCoordinator(
@@ -107,7 +110,10 @@ class MatchViewModel(application: Application) : AndroidViewModel(application) {
         onSyncStatus = { status -> _syncStatus.postValue(status) },
         onBracketWarning = { warning, matchId -> _bracketWarning.postValue(BracketWarningEvent(warning, matchId)) },
         onSyncDiagnostics = { status, error -> syncDiagnosticsStore.record(status, error) },
-        outboxFlusher = outboxFlusher
+        outboxFlusher = outboxFlusher,
+        onFinishedMatchSaved = {
+            getApplication<TennisRefereeApp>().matchReconciler.reconcilePending()
+        }
     )
     
     private val appliedDirectorCommands = linkedSetOf<String>()

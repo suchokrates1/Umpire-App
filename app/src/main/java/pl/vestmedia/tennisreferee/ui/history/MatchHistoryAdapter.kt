@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 import pl.vestmedia.tennisreferee.R
 import pl.vestmedia.tennisreferee.data.database.MatchEntity
+import pl.vestmedia.tennisreferee.data.database.MatchSyncState
 import pl.vestmedia.tennisreferee.databinding.ItemMatchHistoryBinding
 
 /**
@@ -63,17 +64,49 @@ class MatchHistoryAdapter(
                 // Zwycięzca
                 val winnerId = match.winnerId
                 if (winnerId != null) {
-                    val winnerName = match.getWinnerName()
+                    val winnerName = match.displayWinnerName()
                     textViewWinner.text = root.context.getString(R.string.winner_format, winnerName)
                     textViewWinner.visibility = View.VISIBLE
                 } else {
                     textViewWinner.visibility = View.GONE
+                }
+
+                val syncStatus = syncLabel(match)
+                if (syncStatus == null) {
+                    textViewSyncState.visibility = View.GONE
+                    textViewSyncState.text = ""
+                    root.contentDescription = null
+                } else {
+                    textViewSyncState.visibility = View.VISIBLE
+                    textViewSyncState.text = syncStatus
+                    val score = root.context.getString(
+                        R.string.match_score_format,
+                        match.player1Sets,
+                        match.player2Sets
+                    )
+                    root.contentDescription = root.context.getString(
+                        R.string.history_row_with_sync,
+                        match.getPlayer1SideDisplayName(),
+                        score,
+                        match.getPlayer2SideDisplayName(),
+                        syncStatus
+                    )
                 }
                 
                 // Click listeners
                 root.setOnClickListener { onMatchClick(match) }
                 buttonDelete.setOnClickListener { onDeleteClick(match) }
             }
+        }
+
+        private fun syncLabel(match: MatchEntity): String? {
+            val res = when (match.syncState) {
+                MatchSyncState.CONFIRMED -> return null
+                MatchSyncState.PENDING -> R.string.sync_state_pending
+                MatchSyncState.CONFLICT -> R.string.sync_state_conflict
+                MatchSyncState.REJECTED -> R.string.sync_state_rejected
+            }
+            return binding.root.context.getString(res)
         }
     }
     

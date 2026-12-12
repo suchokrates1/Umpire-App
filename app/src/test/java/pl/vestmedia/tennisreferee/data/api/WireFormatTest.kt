@@ -83,8 +83,47 @@ class WireFormatTest {
         assertWire(
             FinishMatchRequestDto.serializer(),
             MatchApiPayloadFactory.toFinishRequest(finished).toDto(),
-            """{"finish_reason":"retirement","winner_name":"Jan Kowalski","injured_player_name":"Adam Nowak","result_note":"Krecz: Adam Nowak"}""",
+            """{"finish_reason":"retirement","winner_name":"Jan Kowalski","injured_player_name":"Adam Nowak","result_note":"Krecz: Adam Nowak","duration_seconds":0}""",
         )
+    }
+
+    @Test
+    fun finishedPayloadUsesEndedAtAndDurationSeconds() {
+        val endMs = 1_764_000_000_000L
+        val finished = state().apply {
+            isMatchFinished = true
+            matchEndTime = endMs
+            matchDuration = 2_228_000L
+            player1Sets = 2
+            player2Sets = 0
+            finishWinnerName = "Jan Kowalski"
+        }
+        val finishJson = apiJson.encodeToString(
+            FinishMatchRequestDto.serializer(),
+            MatchApiPayloadFactory.toFinishRequest(finished).toDto(),
+        )
+        val matchJson = apiJson.encodeToString(
+            MatchDto.serializer(),
+            MatchApiPayloadFactory.toMatch(finished),
+        )
+        for (body in listOf(finishJson, matchJson)) {
+            assertEquals(true, body.contains("\"ended_at\""))
+            assertEquals(true, body.contains("\"duration_seconds\":2228"))
+            assertEquals(false, body.contains("endedAt"))
+            assertEquals(false, body.contains("durationSeconds"))
+        }
+        val finish = apiJson.decodeFromString(FinishMatchRequestDto.serializer(), finishJson)
+        val parsed = java.time.OffsetDateTime.parse(finish.endedAt).toInstant().toEpochMilli()
+        assertEquals(endMs, parsed)
+        val filled = MatchApiPayloadFactory.finishRequestWithClock(
+            finished,
+            pl.vestmedia.tennisreferee.domain.match.model.FinishMatchRequest(
+                finishReason = MatchFinishReason.RETIREMENT,
+                winnerName = "Jan Kowalski",
+            ),
+        )
+        assertEquals(finish.endedAt, filled.endedAt)
+        assertEquals(2228, filled.durationSeconds)
     }
 
     @Test

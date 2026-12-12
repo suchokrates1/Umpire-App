@@ -16,6 +16,7 @@ object MatchFinishOutcomeApplier {
         }
 
         state.isMatchFinished = true
+        state.matchEndTime = nowMs
         state.matchDuration = if (state.matchStartTime > 0L) {
             nowMs - state.matchStartTime
         } else {

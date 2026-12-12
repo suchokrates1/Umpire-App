@@ -61,7 +61,13 @@ data class MatchDto(
     val matchStartTimeMs: Long? = null,
 
     @SerialName("serve")
-    val serve: String? = null
+    val serve: String? = null,
+
+    @SerialName("ended_at")
+    val endedAt: String? = null,
+
+    @SerialName("duration_seconds")
+    val durationSeconds: Int? = null
 )
 
 @Serializable

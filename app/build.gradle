@@ -106,7 +106,7 @@ android {
         viewBinding = true
         buildConfig = true
     }
-    
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -150,6 +150,8 @@ dependencies {
     implementation "androidx.room:room-runtime:$room_version"
     implementation "androidx.room:room-ktx:$room_version"
     ksp "androidx.room:room-compiler:$room_version"
+    testImplementation "androidx.room:room-testing:$room_version"
+    androidTestImplementation "androidx.room:room-testing:$room_version"
     
     // Testing
     testImplementation 'junit:junit:4.13.2'
@@ -167,4 +169,9 @@ dependencies {
     
     // Screenshot testing
     androidTestImplementation 'tools.fastlane:screengrab:2.1.1'
+}
+
+ksp {
+    // Debug assets, so the Room migration test can open 3.json. Release builds do not ship them.
+    arg("room.schemaLocation", "$projectDir/src/debug/assets")
 }

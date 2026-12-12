@@ -17,6 +17,8 @@ import pl.vestmedia.tennisreferee.data.api.dto.PanicRequestDto
 import pl.vestmedia.tennisreferee.data.api.dto.PanicResponseDto
 import pl.vestmedia.tennisreferee.data.api.dto.PanicThreadDto
 import pl.vestmedia.tennisreferee.data.api.dto.PlayersResponseDto
+import pl.vestmedia.tennisreferee.data.api.dto.ReconcileMatchesRequestDto
+import pl.vestmedia.tennisreferee.data.api.dto.ReconcileMatchesResponseDto
 import pl.vestmedia.tennisreferee.data.api.dto.ScheduleSuggestionResponseDto
 import pl.vestmedia.tennisreferee.data.api.dto.TournamentOptionDto
 import retrofit2.Response
@@ -87,6 +89,14 @@ interface TennisApiService {
         @Path("matchId") matchId: Int,
         @Body request: FinishMatchRequestDto
     ): Response<MatchDto>
+
+    /**
+     * Final state of matches finished on the tablet. Same court-session auth as [createMatch].
+     */
+    @POST("api/umpire/matches/reconcile")
+    suspend fun reconcileMatches(
+        @Body request: ReconcileMatchesRequestDto
+    ): Response<ReconcileMatchesResponseDto>
     
     /**
      * Dodaje nowego zawodnika

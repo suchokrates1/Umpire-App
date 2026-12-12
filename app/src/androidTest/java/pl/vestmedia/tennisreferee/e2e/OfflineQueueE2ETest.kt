@@ -3,7 +3,6 @@ package pl.vestmedia.tennisreferee.e2e
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -100,15 +99,8 @@ class OfflineQueueE2ETest {
         MatchActivity.createStateIntent(ApplicationProvider.getApplicationContext(), matchState)
 
     private fun setAirplane(enabled: Boolean) {
-        val command = if (enabled) {
-            "cmd connectivity airplane-mode enable"
-        } else {
-            "cmd connectivity airplane-mode disable"
-        }
-        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { stream ->
-            stream.readBytes()
-        }
+        setAirplaneMode(enabled)
+        if (!enabled) awaitBackendAfterAirplane(backend)
     }
 
     companion object {

@@ -41,18 +41,24 @@ object MatchApiPayloadFactory {
             winnerName = state.finishWinnerName,
             injuredPlayerName = state.injuredPlayerName,
             resultNote = state.resultNote,
-            matchConfig = MatchConfigDto(
-                gamesPerSet = state.matchConfig.gamesPerSet,
-                setsToWin = state.matchConfig.setsToWin,
-                tiebreakPoints = state.matchConfig.tiebreakPoints,
-                superTiebreakPoints = state.matchConfig.superTiebreakPoints,
-                tiebreakAtGames = state.matchConfig.tiebreakAt,
-                noAdvantage = state.matchConfig.noAdvantage || state.noAdvantage,
-                tiebreakOnly = state.matchConfig.tiebreakOnly,
-                statsMode = state.statsMode.name
-            ),
+            matchConfig = matchConfigDto(state),
             matchStartTimeMs = state.matchStartTime.takeIf { it > 0L },
-            serve = if (state.isPlayer1Serving) "A" else "B"
+            serve = if (state.isPlayer1Serving) "A" else "B",
+            endedAt = state.finishedEndedAt(),
+            durationSeconds = state.finishedDurationSeconds()
+        )
+    }
+
+    fun matchConfigDto(state: MatchState): MatchConfigDto {
+        return MatchConfigDto(
+            gamesPerSet = state.matchConfig.gamesPerSet,
+            setsToWin = state.matchConfig.setsToWin,
+            tiebreakPoints = state.matchConfig.tiebreakPoints,
+            superTiebreakPoints = state.matchConfig.superTiebreakPoints,
+            tiebreakAtGames = state.matchConfig.tiebreakAt,
+            noAdvantage = state.matchConfig.noAdvantage || state.noAdvantage,
+            tiebreakOnly = state.matchConfig.tiebreakOnly,
+            statsMode = state.statsMode.name
         )
     }
 
@@ -90,7 +96,23 @@ object MatchApiPayloadFactory {
             finishReason = state.finishReason,
             winnerName = state.finishWinnerName,
             injuredPlayerName = state.injuredPlayerName,
-            resultNote = state.resultNote
+            resultNote = state.resultNote,
+            endedAt = state.finishedEndedAt(),
+            durationSeconds = state.finishedDurationSeconds()
+        )
+    }
+
+    /**
+     * A finish the umpire already named (retirement, walkover) keeps that request and
+     * only gains the clock when the caller did not set it. The dialog builds the request
+     * before the end time is known; the state has it once the outcome is applied.
+     */
+    fun finishRequestWithClock(state: MatchState, request: FinishMatchRequest): FinishMatchRequest {
+        if (!state.isMatchFinished && state.matchEndTime == null) return request
+        val clock = toFinishRequest(state)
+        return request.copy(
+            endedAt = request.endedAt ?: clock.endedAt,
+            durationSeconds = request.durationSeconds ?: clock.durationSeconds
         )
     }
 
@@ -142,4 +164,13 @@ object MatchApiPayloadFactory {
             statsMode = state.statsMode.name
         )
     }
+}
+
+internal fun MatchState.finishedEndedAt(): String? =
+    if (isMatchFinished) matchEndTime?.let { MatchTimestamps.isoOffset(it) } else null
+
+internal fun MatchState.finishedDurationSeconds(): Int? {
+    if (!isMatchFinished) return null
+    val seconds = matchDuration.coerceAtLeast(0L) / 1000L
+    return seconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 }
