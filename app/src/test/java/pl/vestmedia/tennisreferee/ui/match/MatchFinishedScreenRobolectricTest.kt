@@ -1,9 +1,11 @@
 package pl.vestmedia.tennisreferee.ui.match
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -203,6 +205,24 @@ class MatchFinishedScreenRobolectricTest {
     }
 
     @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun nextMatchButtonsStayOnAPhoneScreen() {
+        launch(finished(MatchFinishReason.WALKOVER) {
+            finishWinnerName = playerTwo.getFullName()
+            resultNote = "a note long enough to add another line under the title"
+        }) { activity ->
+            val sameSetup = activity.findViewById<View>(R.id.buttonNextMatchSameSetup)
+            val newSetup = activity.findViewById<View>(R.id.buttonNextMatchNewSetup)
+            assertNotInScrollView(sameSetup)
+            assertNotInScrollView(newSetup)
+            assertFullyOnScreen(sameSetup)
+            assertFullyOnScreen(newSetup)
+            val title = activity.findViewById<View>(R.id.textMatchFinishedTitle)
+            assertTrue(title.isFocused || title.isAccessibilityFocused)
+        }
+    }
+
+    @Test
     fun finishedViewHidesFinishMatchAndANewMatchShowsIt() {
         launch(finished(MatchFinishReason.NORMAL) { player1Sets = 2 }) { activity ->
             assertEquals(View.GONE, activity.findViewById<View>(R.id.buttonBack).visibility)
@@ -340,6 +360,24 @@ class MatchFinishedScreenRobolectricTest {
         if (view is android.view.ViewGroup) {
             for (i in 0 until view.childCount) collectText(view.getChildAt(i), into)
         }
+    }
+
+    private fun assertNotInScrollView(view: View) {
+        var parent = view.parent
+        while (parent is View) {
+            assertFalse("$view is inside a ScrollView", parent is ScrollView)
+            parent = parent.parent
+        }
+    }
+
+    private fun assertFullyOnScreen(view: View) {
+        assertTrue(view.height > 0)
+        val visible = Rect()
+        assertTrue(view.getGlobalVisibleRect(visible))
+        assertTrue(
+            "visible height ${visible.height()} of ${view.height}",
+            visible.height() >= (view.height * 0.9f).toInt()
+        )
     }
 
     private fun launch(
