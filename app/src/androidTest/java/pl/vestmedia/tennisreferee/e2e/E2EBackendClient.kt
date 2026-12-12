@@ -11,6 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLEncoder
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -211,8 +212,9 @@ class E2EBackendClient(
         var last: JSONObject? = null
         try {
             waitUntil(description, timeoutMs) {
-                last = scheduleEntry(tournamentId, scheduleId)
-                last != null && predicate(last!!)
+                val entry = ignoringUnreachable { scheduleEntry(tournamentId, scheduleId) }
+                last = entry
+                entry != null && predicate(entry)
             }
         } catch (error: AssertionError) {
             throw AssertionError("$description last=${last ?: "null"}", error)
@@ -360,9 +362,21 @@ class E2EBackendClient(
         client.cache?.close()
     }
 
+    /** Any HTTP answer means the radio is back. A missing route is not a reason to keep waiting. */
+    fun isReachable(): Boolean {
+        return try {
+            val call = client.newCall(Request.Builder().url(baseUrl).get().build())
+            call.timeout().timeout(2, TimeUnit.SECONDS)
+            call.execute().use { true }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
     fun waitForInProgressMatch(marker: String, player1Name: String, player2Name: String) {
         waitUntil("server in-progress match for $player1Name vs $player2Name", timeoutMs = 30_000) {
-            val match = findMatch(fetchArtifacts(marker).getJSONArray("matches"), player1Name, player2Name)
+            val artifacts = ignoringUnreachable { fetchArtifacts(marker) } ?: return@waitUntil false
+            val match = findMatch(artifacts.getJSONArray("matches"), player1Name, player2Name)
             match?.optString("status") == "in_progress"
         }
     }
@@ -375,7 +389,8 @@ class E2EBackendClient(
     ): JSONObject {
         var found: JSONObject? = null
         waitUntil(description, timeoutMs) {
-            val matches = fetchArtifacts(marker).getJSONArray("matches")
+            val artifacts = ignoringUnreachable { fetchArtifacts(marker) } ?: return@waitUntil false
+            val matches = artifacts.getJSONArray("matches")
             for (index in 0 until matches.length()) {
                 val match = matches.getJSONObject(index)
                 if (predicate(match)) {
@@ -408,7 +423,7 @@ class E2EBackendClient(
         var last: JSONObject? = null
         try {
             waitUntil(description, timeoutMs) {
-                last = fetchCourtSnapshot(courtId)
+                last = ignoringUnreachable { fetchCourtSnapshot(courtId) }
                 last != null && predicate(last!!)
             }
         } catch (error: AssertionError) {
@@ -420,7 +435,7 @@ class E2EBackendClient(
     fun waitForFinishedArtifacts(marker: String, player1Name: String, player2Name: String): FinishedArtifacts {
         var result: FinishedArtifacts? = null
         waitUntil("finished server artifacts for $player1Name vs $player2Name", timeoutMs = 60_000) {
-            val artifacts = fetchArtifacts(marker)
+            val artifacts = ignoringUnreachable { fetchArtifacts(marker) } ?: return@waitUntil false
             val match = findMatch(artifacts.getJSONArray("matches"), player1Name, player2Name)
             if (match?.optString("status") != "finished") return@waitUntil false
             val matchId = match.getInt("id")
@@ -430,6 +445,15 @@ class E2EBackendClient(
             true
         }
         return requireNotNull(result)
+    }
+
+    /** A down radio is "not yet" for a poll. A real HTTP error still fails the call. */
+    private inline fun <T> ignoringUnreachable(block: () -> T): T? {
+        return try {
+            block()
+        } catch (_: IOException) {
+            null
+        }
     }
 
     private fun ensureAdminToken(allowFailure: Boolean = false) {
