@@ -49,6 +49,6 @@ Build / Play Store: zobacz `../DEPLOYMENT.md` (katalog Vest Tennis).
 
 - `INTERNET`, `ACCESS_NETWORK_STATE`
 
-## Autor
+## Licencja
 
-Vest Media — Tennis Scoring System (Proprietary)
+[Apache License 2.0](LICENSE). Copyright 2025–2026 Vest Media — Dawid Suchodolski. Treść i nota: `LICENSE`, `NOTICE`.
