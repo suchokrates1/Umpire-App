@@ -25,7 +25,8 @@ class MatchSyncCoordinator(
     private val retryDelay: RetryDelay = CoroutineRetryDelay,
     private val logger: MatchSyncLogger = AppLoggerMatchSyncLogger,
     private val onSyncDiagnostics: (SyncStatus, String?) -> Unit = { _, _ -> },
-    private val outboxFlusher: MatchOutboxFlusher? = null
+    private val outboxFlusher: MatchOutboxFlusher? = null,
+    private val onFinishedMatchSaved: suspend () -> Unit = {},
 ) {
     constructor(
         apiService: TennisApiService,
@@ -34,7 +35,8 @@ class MatchSyncCoordinator(
         onSyncStatus: (SyncStatus) -> Unit,
         onBracketWarning: (warning: String, matchId: Int) -> Unit,
         onSyncDiagnostics: (SyncStatus, String?) -> Unit = { _, _ -> },
-        outboxFlusher: MatchOutboxFlusher? = null
+        outboxFlusher: MatchOutboxFlusher? = null,
+        onFinishedMatchSaved: suspend () -> Unit = {},
     ) : this(
         apiClient = RetrofitMatchApiClient(apiService),
         matchHistorySaver = RoomMatchHistorySaver(matchHistoryRepository),
@@ -42,7 +44,8 @@ class MatchSyncCoordinator(
         onSyncStatus = onSyncStatus,
         onBracketWarning = onBracketWarning,
         onSyncDiagnostics = onSyncDiagnostics,
-        outboxFlusher = outboxFlusher
+        outboxFlusher = outboxFlusher,
+        onFinishedMatchSaved = onFinishedMatchSaved,
     )
 
     suspend fun logMatchEvent(state: MatchState, eventType: String) {
@@ -119,6 +122,7 @@ class MatchSyncCoordinator(
         state: MatchState,
         finishRequest: FinishMatchRequest = MatchApiPayloadFactory.toFinishRequest(state)
     ) {
+        val request = MatchApiPayloadFactory.finishRequestWithClock(state, finishRequest)
         tryFlushOutbox()
 
         try {
@@ -176,22 +180,22 @@ class MatchSyncCoordinator(
             val finishMatchId = state.matchId
             if (finishMatchId != null) {
                 try {
-                    val response = requestWithRetry("finish match") { apiClient.finishMatch(finishMatchId, finishRequest) }
+                    val response = requestWithRetry("finish match") { apiClient.finishMatch(finishMatchId, request) }
                     if (!response.isSuccessful) {
-                        enqueueIfRetryable(response.code(), state.clientMatchUuid, "FINISH", finishMatchId, finishRequest)
+                        enqueueIfRetryable(response.code(), state.clientMatchUuid, "FINISH", finishMatchId, request)
                     }
                 } catch (e: Exception) {
                     if (e !is CancellationException) logger.error("finalizeMatch", "finish: ${e.message}")
-                    enqueueToOutbox(state.clientMatchUuid, "FINISH", finishMatchId, finishRequest)
+                    enqueueToOutbox(state.clientMatchUuid, "FINISH", finishMatchId, request)
                     e.rethrowIfCancelled()
                 }
             } else {
                 // CREATE is waiting in the outbox (e.g. 401 before the first server id).
                 // FINISH must sit behind it with a null serverMatchId so flush can propagate the id.
-                enqueueToOutbox(state.clientMatchUuid, "FINISH", null, finishRequest)
+                enqueueToOutbox(state.clientMatchUuid, "FINISH", null, request)
             }
 
-            if (finishRequest.finishReason != MatchFinishReason.TEST) MatchApiPayloadFactory.toStatisticsRequest(state)?.let { statisticsRequest ->
+            if (request.finishReason != MatchFinishReason.TEST) MatchApiPayloadFactory.toStatisticsRequest(state)?.let { statisticsRequest ->
                 if (state.matchId == null) {
                     enqueueToOutbox(state.clientMatchUuid, "STATS", null, statisticsRequest)
                 } else {
@@ -212,12 +216,19 @@ class MatchSyncCoordinator(
             logger.error("finalizeMatch", "overall: ${e.message}")
         }
 
-        if (finishRequest.finishReason != MatchFinishReason.TEST) {
+        if (request.finishReason != MatchFinishReason.TEST) {
             try {
                 matchHistorySaver.saveMatch(state)
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 logger.error("finalizeMatch", "local save: ${e.message}")
+                return
+            }
+            try {
+                onFinishedMatchSaved()
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
+                logger.error("finalizeMatch", "reconcile: ${e.message}")
             }
         }
     }

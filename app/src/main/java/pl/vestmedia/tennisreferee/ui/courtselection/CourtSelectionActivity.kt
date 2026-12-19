@@ -11,6 +11,7 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.asLiveData
 import androidx.recyclerview.widget.GridLayoutManager
 import pl.vestmedia.tennisreferee.R
 import pl.vestmedia.tennisreferee.TennisRefereeApp
@@ -120,8 +121,22 @@ class CourtSelectionActivity : AppCompatActivity() {
             tutorialHost.attachAndMaybeOpenPin()
         } else {
             viewModel.loadCourts(selectedTournamentId)
+            observePendingSync()
             TutorialNavigator.maybeShowBanner(this)
         }
+    }
+
+    private fun observePendingSync() {
+        (application as TennisRefereeApp).matchHistoryRepository.pendingCount
+            .asLiveData()
+            .observe(this) { count ->
+                if (count > 0) {
+                    binding.textPendingSync.visibility = View.VISIBLE
+                    binding.textPendingSync.text = getString(R.string.pending_sync_notice, count)
+                } else {
+                    binding.textPendingSync.visibility = View.GONE
+                }
+            }
     }
 
     private fun openTournamentSelection() {

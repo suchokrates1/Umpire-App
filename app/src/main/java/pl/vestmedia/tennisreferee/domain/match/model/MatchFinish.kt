@@ -21,5 +21,11 @@ data class FinishMatchRequest(
 
     val injuredPlayerName: String? = null,
 
-    val resultNote: String? = null
+    val resultNote: String? = null,
+
+    /** ISO 8601 with offset, device clock, the moment the umpire ended the match. */
+    val endedAt: String? = null,
+
+    /** Match clock in whole seconds. */
+    val durationSeconds: Int? = null
 )

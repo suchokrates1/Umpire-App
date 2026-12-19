@@ -185,6 +185,10 @@
     <string name="no_matches_saved">No hay partidos guardados</string>
     <string name="match_score_format">%1$d : %2$d</string>
     <string name="winner_format">Ganador: %1$s</string>
+    <string name="sync_state_pending">No enviado</string>
+    <string name="sync_state_conflict">Conflicto</string>
+    <string name="sync_state_rejected">Rechazado</string>
+    <string name="pending_sync_notice">Partidos no enviados: %1$d</string>
     <string name="delete_match">Eliminar partido</string>
     <string name="delete_all_matches">Eliminar todo</string>
     <string name="confirm_delete_match">¿Eliminar este partido?</string>

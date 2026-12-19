@@ -64,6 +64,8 @@ data class MatchState(
     // Czas
     var matchStartTime: Long = 0,
     var matchDuration: Long = 0,
+    /** Device clock at the moment the umpire ended the match. Null while it is still being played. */
+    var matchEndTime: Long? = null,
     
     // Statystyki
     val player1Stats: MatchStatistics = MatchStatistics(),

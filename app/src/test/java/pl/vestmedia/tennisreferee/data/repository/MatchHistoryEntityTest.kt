@@ -2,7 +2,9 @@ package pl.vestmedia.tennisreferee.data.repository
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import pl.vestmedia.tennisreferee.data.database.MatchSyncState
 import pl.vestmedia.tennisreferee.data.model.Player
 import pl.vestmedia.tennisreferee.domain.match.model.MatchFinishReason
 import pl.vestmedia.tennisreferee.domain.match.model.MatchState
@@ -32,6 +34,32 @@ class MatchHistoryEntityTest {
         }
 
         assertEquals(nowak.id, retired.toEntity().winnerId)
+    }
+
+    @Test
+    fun aFinishedMatchIsPendingUntilTheServerConfirmsIt() {
+        val finished = state().copy(scheduleId = 1377).apply {
+            matchId = 936
+            matchEndTime = 5_000L
+            matchDuration = 2_228_000L
+            player1Sets = 2
+            finishReason = MatchFinishReason.NORMAL
+            isMatchFinished = true
+        }
+
+        val saved = finished.toEntity()
+
+        assertEquals(finished.clientMatchUuid, saved.clientMatchUuid)
+        assertEquals(936, saved.serverMatchId)
+        assertEquals(MatchSyncState.PENDING, saved.syncState)
+        assertEquals("NORMAL", saved.finishReason)
+        assertEquals("Jan Kowalski", saved.winnerName)
+        assertEquals(1377, saved.scheduleId)
+        assertEquals("t32-3", saved.courtCode)
+        assertEquals("Jan Kowalski", saved.player1FullName)
+        assertEquals("Adam Nowak", saved.player2FullName)
+        assertEquals(5_000L, saved.matchEndTime)
+        assertTrue(saved.matchConfigJson!!.contains("\"sets_to_win\""))
     }
 
     @Test
