@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.contrib.RecyclerViewActions
 import androidx.test.espresso.matcher.RootMatchers.isDialog
@@ -24,6 +25,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -188,6 +190,16 @@ class ExpiredCourtSessionFinalizeTest {
             onView(withText(containsString("Kowalski"))).inRoot(isDialog()).perform(click())
 
             val app = ApplicationProvider.getApplicationContext<TennisRefereeApp>()
+            val retirementLine = app.getString(
+                R.string.match_finished_retirement,
+                "Jan Kowalski",
+                "Adam Nowak"
+            )
+            waitUntil("finished screen says who retired and hides Finish match", 10_000) {
+                onView(withText(retirementLine)).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withId(R.id.buttonBack)).check(matches(not(isDisplayed())))
+                true
+            }
             waitUntil("UPDATE, FINISH and STATS queued in Room outbox after 401", 15_000) {
                 val types = runBlocking { app.database.outboxMutationDao().getPending().map { it.type } }
                 types.containsAll(listOf("UPDATE", "FINISH", "STATS"))

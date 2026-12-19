@@ -2,6 +2,7 @@ package pl.vestmedia.tennisreferee.ui.match
 
 import android.app.Activity
 import android.view.View
+import androidx.core.view.ViewCompat
 import pl.vestmedia.tennisreferee.R
 import pl.vestmedia.tennisreferee.domain.match.model.MatchState
 import pl.vestmedia.tennisreferee.databinding.LayoutMatchFinishedBinding
@@ -13,15 +14,20 @@ class MatchFinishController(
     private val onNextMatch: (String) -> Unit
 ) {
     fun render(state: MatchState) {
-        val winner = state.finishWinnerName?.takeIf { it.isNotBlank() }
-            ?: when {
-                // the pair, not one of them ("Wygrał Zielińska" after a doubles match, 2026-12-03)
-                state.player1Sets > state.player2Sets -> state.getTeam1DisplayName()
-                state.player2Sets > state.player1Sets -> state.getTeam2DisplayName()
-                else -> null
-            }
+        val reason = MatchFinishedCopy.reasonLine(activity, state)
+        val note = MatchFinishedCopy.noteLine(state)
+        binding.textMatchFinishedReason.text = reason
+        if (note == null) {
+            binding.textMatchFinishedNote.text = ""
+            binding.textMatchFinishedNote.visibility = View.GONE
+        } else {
+            binding.textMatchFinishedNote.text = note
+            binding.textMatchFinishedNote.visibility = View.VISIBLE
+        }
 
-        if (winner.isNullOrBlank()) {
+        val winner = MatchFinishedCopy.winnerName(state)
+        if (!MatchFinishedCopy.showsWinnerLine(state) || winner.isNullOrBlank()) {
+            binding.textWinner.text = ""
             binding.textWinner.visibility = View.GONE
         } else {
             binding.textWinner.visibility = View.VISIBLE
@@ -29,6 +35,26 @@ class MatchFinishController(
         }
         renderStatistics(state)
         bindNextMatchButtons(state)
+        focusHeadingAndAnnounce(reason, note)
+    }
+
+    /**
+     * Title is the first stop, then the reason line. TalkBack reads that line as the
+     * screen appears. A live region would speak the same text again when it is set, so
+     * the line is announced once here.
+     */
+    private fun focusHeadingAndAnnounce(reason: String, note: String?) {
+        val title = binding.textMatchFinishedTitle
+        ViewCompat.setAccessibilityHeading(title, true)
+        val spoken = if (note.isNullOrBlank()) reason else "$reason\n$note"
+        title.post {
+            if (!title.isAttachedToWindow) return@post
+            // Input focus lands on the title; TalkBack continues at the reason line.
+            // Accessibility focus is not forced: that fights the screen reader.
+            title.requestFocus()
+            @Suppress("DEPRECATION")
+            binding.textMatchFinishedReason.announceForAccessibility(spoken)
+        }
     }
 
     private fun winnerLabel(state: MatchState, winner: String): Int {
