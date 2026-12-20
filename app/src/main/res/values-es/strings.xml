@@ -135,6 +135,11 @@
     <string name="continue_btn">Continuar</string>
     <string name="dont_change_sides">No cambiar de lado</string>
     <string name="match_finished_title">¡Partido finalizado!</string>
+    <string name="match_finished_normal">Partido finalizado. Gana %1$s.</string>
+    <string name="match_finished_normal_no_winner">Partido finalizado.</string>
+    <string name="match_finished_retirement">Retirada: %1$s. Gana %2$s.</string>
+    <string name="match_finished_walkover">Walkover. Gana %1$s.</string>
+    <string name="match_finished_test">Fin del partido de prueba. El resultado no se guardará.</string>
     <string name="statistics">Estadísticas</string>
     <string name="aces">Saques directos</string>
     <string name="double_faults">Dobles faltas</string>

@@ -135,6 +135,11 @@
     <string name="continue_btn">Toliau</string>
     <string name="dont_change_sides">Nekeisti pusių</string>
     <string name="match_finished_title">Mačas baigtas!</string>
+    <string name="match_finished_normal">Mačas baigtas. Laimi %1$s.</string>
+    <string name="match_finished_normal_no_winner">Mačas baigtas.</string>
+    <string name="match_finished_retirement">Pasitraukimas: %1$s. Laimi %2$s.</string>
+    <string name="match_finished_walkover">Walkover. Laimi %1$s.</string>
+    <string name="match_finished_test">Bandomasis mačas baigtas. Rezultatas nebus išsaugotas.</string>
     <string name="statistics">Statistika</string>
     <string name="aces">Esai</string>
     <string name="double_faults">Dvigubos klaidos</string>

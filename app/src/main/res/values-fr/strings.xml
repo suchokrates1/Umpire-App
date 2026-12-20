@@ -102,6 +102,11 @@
     <string name="continue_btn">Continuer</string>
     <string name="dont_change_sides">Ne pas changer de côté</string>
     <string name="match_finished_title">Match terminé !</string>
+    <string name="match_finished_normal">Match terminé. %1$s gagne.</string>
+    <string name="match_finished_normal_no_winner">Match terminé.</string>
+    <string name="match_finished_retirement">Abandon : %1$s. %2$s gagne.</string>
+    <string name="match_finished_walkover">Forfait. %1$s gagne.</string>
+    <string name="match_finished_test">Fin du match test. Le résultat ne sera pas enregistré.</string>
     <string name="statistics">Statistiques</string>
     <string name="aces">Aces</string>
     <string name="double_faults">Doubles fautes</string>
