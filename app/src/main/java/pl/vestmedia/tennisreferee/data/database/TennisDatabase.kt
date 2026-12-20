@@ -13,8 +13,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [MatchEntity::class, OutboxMutationEntity::class],
-    version = 3,
-    exportSchema = false
+    version = 4,
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class TennisDatabase : RoomDatabase() {
@@ -52,6 +52,27 @@ abstract class TennisDatabase : RoomDatabase() {
                 )
             }
         }
+
+        /**
+         * Final-state sync columns. Existing rows become CONFIRMED with a null
+         * clientMatchUuid so they are never sent to reconcile.
+         */
+        internal val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE matches ADD COLUMN clientMatchUuid TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN serverMatchId INTEGER")
+                db.execSQL("ALTER TABLE matches ADD COLUMN syncState TEXT NOT NULL DEFAULT 'CONFIRMED'")
+                db.execSQL("ALTER TABLE matches ADD COLUMN finishReason TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN winnerName TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN scheduleId INTEGER")
+                db.execSQL("ALTER TABLE matches ADD COLUMN courtCode TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN matchConfigJson TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN injuredPlayerName TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN resultNote TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN player1FullName TEXT")
+                db.execSQL("ALTER TABLE matches ADD COLUMN player2FullName TEXT")
+            }
+        }
         
         fun getDatabase(context: Context): TennisDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -60,7 +81,7 @@ abstract class TennisDatabase : RoomDatabase() {
                     TennisDatabase::class.java,
                     "tennis_referee_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 INSTANCE = instance
                 instance

@@ -20,12 +20,14 @@ data class FlushResult(
     val failed: Int,
     val dropped: Int = 0,
     val stoppedOnAuth: Boolean = false,
+    val stoppedOnNetwork: Boolean = false,
 )
 
 class MatchOutboxFlusher(
     private val outboxStore: MatchOutboxStore,
     private val apiClient: MatchApiClient,
     private val json: Json = apiJson,
+    private val afterSuccessfulFlush: (suspend () -> Unit)? = null,
 ) {
     companion object {
         /** Permanent client/server mismatches — retrying forever blocks match finalize. */
@@ -47,7 +49,19 @@ class MatchOutboxFlusher(
         private val flushLock = Mutex()
     }
 
-    suspend fun flushPending(): FlushResult = flushLock.withLock { flushPendingLocked() }
+    suspend fun flushPending(): FlushResult {
+        val result = flushLock.withLock { flushPendingLocked() }
+        if (!result.stoppedOnAuth && !result.stoppedOnNetwork) {
+            try {
+                afterSuccessfulFlush?.invoke()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The reconciler keeps PENDING rows for the next trigger.
+            }
+        }
+        return result
+    }
 
     private suspend fun flushPendingLocked(): FlushResult {
         val pending = outboxStore.getPending()
@@ -62,6 +76,7 @@ class MatchOutboxFlusher(
         var flushed = 0
         var failed = 0
         var dropped = 0
+        var stoppedOnNetwork = false
 
         for (original in sorted) {
             val resolved = original.serverMatchId ?: resolvedIds[original.clientMatchUuid]
@@ -133,6 +148,7 @@ class MatchOutboxFlusher(
                 // No answer at all means no network: the rows behind this one would each wait
                 // for the same timeout. They go out with the next flush.
                 failed += sorted.size - sorted.indexOf(original)
+                stoppedOnNetwork = true
                 break
             } catch (e: Exception) {
                 // Not the network: this row cannot even be sent (a payload that no longer
@@ -150,7 +166,7 @@ class MatchOutboxFlusher(
         }
 
         outboxStore.deleteDone()
-        return FlushResult(flushed, failed, dropped)
+        return FlushResult(flushed, failed, dropped, stoppedOnNetwork = stoppedOnNetwork)
     }
 
     suspend fun enqueue(

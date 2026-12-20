@@ -179,6 +179,10 @@
     <string name="no_matches_saved">Keine gespeicherten Spiele</string>
     <string name="match_score_format">%1$d : %2$d</string>
     <string name="winner_format">Gewinner: %1$s</string>
+    <string name="sync_state_pending">Nicht gesendet</string>
+    <string name="sync_state_conflict">Konflikt</string>
+    <string name="sync_state_rejected">Abgelehnt</string>
+    <string name="pending_sync_notice">Nicht gesendete Spiele: %1$d</string>
     <string name="delete_match">Spiel löschen</string>
     <string name="delete_all_matches">Alle löschen</string>
     <string name="confirm_delete_match">Dieses Spiel löschen?</string>

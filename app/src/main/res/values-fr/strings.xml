@@ -169,6 +169,10 @@
     <string name="no_matches_saved">Aucun match enregistré</string>
     <string name="match_score_format">%1$d : %2$d</string>
     <string name="winner_format">Gagnant : %1$s</string>
+    <string name="sync_state_pending">Non envoyé</string>
+    <string name="sync_state_conflict">Conflit</string>
+    <string name="sync_state_rejected">Rejeté</string>
+    <string name="pending_sync_notice">Matchs non envoyés : %1$d</string>
     <string name="delete_match">Supprimer le match</string>
     <string name="delete_all_matches">Tout supprimer</string>
     <string name="confirm_delete_match">Supprimer ce match ?</string>

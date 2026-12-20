@@ -82,6 +82,7 @@ object MatchProgressReducer {
 
             if (state.shouldEndMatch()) {
                 state.isMatchFinished = true
+                state.matchEndTime = nowMs
                 state.matchDuration = nowMs - state.matchStartTime
                 return MatchProgressResult(
                     events = events,
@@ -145,6 +146,7 @@ object MatchProgressReducer {
                 state.player1Games = 0
                 state.player2Games = 0
                 state.isMatchFinished = true
+                state.matchEndTime = nowMs
                 state.matchDuration = nowMs - state.matchStartTime
                 return MatchProgressResult(
                     events = events,

@@ -26,4 +26,22 @@ interface MatchDao {
 
     @Query("DELETE FROM matches")
     suspend fun deleteAllMatches()
+
+    @Query(
+        "SELECT * FROM matches WHERE syncState = 'PENDING' AND clientMatchUuid IS NOT NULL " +
+            "AND matchEndTime IS NOT NULL AND matchEndTime >= :notBeforeMs ORDER BY matchEndTime ASC"
+    )
+    suspend fun getPendingFinalSync(notBeforeMs: Long): List<MatchEntity>
+
+    @Query("SELECT COUNT(*) FROM matches WHERE syncState = 'PENDING'")
+    fun observePendingCount(): Flow<Int>
+
+    @Query(
+        "UPDATE matches SET syncState = :syncState, serverMatchId = :serverMatchId " +
+            "WHERE clientMatchUuid = :clientMatchUuid"
+    )
+    suspend fun updateSyncState(clientMatchUuid: String, syncState: String, serverMatchId: Int)
+
+    @Query("UPDATE matches SET syncState = :syncState WHERE clientMatchUuid = :clientMatchUuid")
+    suspend fun updateSyncStateOnly(clientMatchUuid: String, syncState: String)
 }

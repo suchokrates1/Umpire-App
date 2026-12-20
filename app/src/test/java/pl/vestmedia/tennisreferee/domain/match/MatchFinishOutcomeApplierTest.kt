@@ -39,6 +39,7 @@ class MatchFinishOutcomeApplierTest {
         assertEquals(0, state.player2Games)
         assertTrue(state.setsHistory.isEmpty())
         assertEquals(10_000L, state.matchDuration)
+        assertEquals(11_000L, state.matchEndTime)
     }
 
     @Test
