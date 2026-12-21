@@ -58,7 +58,7 @@ android {
     defaultConfig {
         applicationId = "pl.vestmedia.tennisreferee"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = vMajor * 100000 + vMinor * 10000 + vPatch * 1000 + vBuild
         versionName = vQualifier ? "${vMajor}.${vMinor}.${vPatch}-${vQualifier}.${vBuild}" : "${vMajor}.${vMinor}.${vPatch}"
 

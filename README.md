@@ -25,7 +25,7 @@ Szybki start dnia turnieju: [docs/01 - Szybki start.md](docs/01%20-%20Szybki%20s
 ## Stack
 
 - Kotlin, MVVM, ViewBinding (nie Compose)
-- minSdk 24 / targetSdk 36
+- minSdk 24 / targetSdk 37
 - Retrofit, Coroutines, LiveData, Room, Material
 
 ## Instalacja (dev)
